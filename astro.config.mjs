@@ -5,7 +5,7 @@ import { defineConfig } from 'astro/config';
 // Override with SITE_URL if the site moves to another domain.
 // The site is private: noindex everywhere (meta, robots.txt, X-Robots-Tag).
 export default defineConfig({
-  site: process.env.SITE_URL || 'https://gng-2027.vercel.app',
+  site: process.env.SITE_URL || 'https://2027.gng.hr',
   trailingSlash: 'ignore',
   i18n: {
     locales: ['en', 'hr'],

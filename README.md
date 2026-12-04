@@ -11,11 +11,18 @@ npm run build      # static output in dist/
 npm run preview    # serve dist/
 ```
 
-Live: https://gng-2027.vercel.app (Vercel, deploys on every push to `main`).
+Live: https://2027.gng.hr (Vercel project `gng-2027`, deploys on every push to `main`;
+https://gng-2027.vercel.app serves the same build). DNS: CNAME `2027` → Vercel at freedns.hr.
 
-The site is private (shared with partners by link): it is blocked from search
-engines with a `noindex` meta tag, `robots.txt` and an `X-Robots-Tag` header
-(`vercel.json`). Link previews (Open Graph) still work when the link is shared.
+The site is private (shared with partners by link): every page sends `noindex`
+as a meta tag and as an `X-Robots-Tag` header (`vercel.json`). `robots.txt`
+deliberately allows crawling, so search engines can see that noindex and drop
+the page. Link previews (Open Graph) still work when the link is shared.
+
+Personalised links: `?za=<Brand>` (or `?brand=`) puts the brand into the hero,
+partnership and contact titles, the mail subject and the tab title;
+`?kat=<id>` preselects an idea category (pice, tech, moda, ljepota, financije,
+hrana, putovanja, opce).
 
 ## Where things live
 
