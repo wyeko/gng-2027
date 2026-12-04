@@ -33,7 +33,7 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
 
       <div class="home__center">
         <h1 class="home__tag">
-          <TagLogo delay={250} duration={2600} />
+          <TagLogo delay={250} duration={2600} drip={30000} />
           <Sparkle class="home__spark home__spark--a" size={52} style="right:-2%;top:2%" />
           <Sparkle class="home__spark home__spark--b" size={24} style="right:9%;top:16%" />
           <Sparkle class="home__spark home__spark--c" size={20} style="left:4%;bottom:12%" />
@@ -113,6 +113,18 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     position: relative;
     margin: 0;
     width: min(78vw, 620px);
+  }
+  /* the logo's drips run on under the tag; the copy stays on top and readable */
+  .home__where,
+  .home__soon,
+  .home__soon-en {
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 0 2px var(--cream), 0 0 6px var(--cream), 0 0 10px var(--cream);
+  }
+  .home__foot {
+    position: relative;
+    z-index: 1;
   }
   .home__where {
     margin-top: 8px;

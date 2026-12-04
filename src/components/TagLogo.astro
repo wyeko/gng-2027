@@ -1,13 +1,19 @@
 ---
 /**
- * The GNG logo drawn on like a graffiti tag.
+ * The GNG logo written on like a graffiti tag with a fat marker.
  *
- * The logo is one compound path. At build time it is split into its 41
- * sub-shapes (letters, counters, drips), ordered like a writer would paint
- * them (top line left to right, then the bottom line, drips last), and each
- * one gets a mask stroke that travels along its outline, then a fill that
- * closes it. Durations follow each shape's length, so long strokes take
- * longer. With reduced motion the logo is simply there.
+ * The artwork (one compound path) is never altered; only a mask moves.
+ * 1. STROKES is a hand-authored centerline through the letters in writing
+ *    order ("Graffiti", the two ticks, "na Gradele", the underline). Each
+ *    one is a fat round-capped mask stroke that is dashed on, one after
+ *    the other, so the marker tip paints the letter bodies.
+ * 2. DRIPS are the thin runs of the artwork (measured once from a raster of
+ *    the logo). Each is held back by a black mask stroke and let go by a
+ *    white one that runs down it once the marker has passed its top.
+ * 3. Drips that hang free under the tag keep running past the artwork:
+ *    a tapered teal line with a bead at its tip, growing for about 30 s
+ *    with a decaying speed, then it settles.
+ * With reduced motion everything is simply in its final state.
  */
 import raw from '../assets/brand/logo-teal.svg?raw';
 
@@ -15,10 +21,12 @@ interface Props {
   class?: string;
   /** ms before the first stroke */
   delay?: number;
-  /** total drawing time in ms (drips included) */
+  /** ms it takes to write the letters */
   duration?: number;
+  /** ms until the last drip has settled */
+  drip?: number;
 }
-const { class: cls, delay = 200, duration = 2600 } = Astro.props;
+const { class: cls, delay = 200, duration = 2600, drip = 30000 } = Astro.props;
 
 const viewBox = raw.match(/viewBox="([^"]+)"/)![1];
 const [vx, vy, vw, vh] = viewBox.split(/\s+/).map(Number);
@@ -26,74 +34,220 @@ const paths = [...raw.matchAll(/<path[^>]*?d="([^"]+)"[^>]*?fill="([^"]+)"/g)].m
 const fill = paths[0]?.fill ?? '#067490';
 
 type Pt = [number, number];
-/** absolute-command path (M/L/C/H/V/Z) -> points along it, with cumulative length */
-function trace(d: string): { pts: Pt[]; cum: number[] } {
-  const toks = d.match(/[MLCHVZ]|-?\d*\.?\d+/g) ?? [];
-  const pts: Pt[] = [];
-  let cmd = 'M', i = 0, cur: Pt = [0, 0];
-  const num = () => Number(toks[i++]);
-  while (i < toks.length) {
-    if (/[MLCHVZ]/.test(toks[i])) { cmd = toks[i++]; if (cmd === 'Z') continue; }
-    if (cmd === 'M' || cmd === 'L') cur = [num(), num()];
-    else if (cmd === 'H') cur = [num(), cur[1]];
-    else if (cmd === 'V') cur = [cur[0], num()];
-    else if (cmd === 'C') {
-      const c1: Pt = [num(), num()], c2: Pt = [num(), num()], e: Pt = [num(), num()], s0 = cur;
-      for (const t of [0.25, 0.5, 0.75]) {
-        const m = 1 - t;
-        pts.push([m*m*m*s0[0] + 3*m*m*t*c1[0] + 3*m*t*t*c2[0] + t*t*t*e[0], m*m*m*s0[1] + 3*m*m*t*c1[1] + 3*m*t*t*c2[1] + t*t*t*e[1]]);
-      }
-      cur = e;
-    } else { i++; continue; }
-    pts.push(cur);
+
+/** marker centerlines in writing order (viewBox units): n = name, w = marker width, p = points */
+const STROKES: { n: string; w: number; p: Pt[] }[] = [
+  { n: 'G', w: 22, p: [[425,269],[410,273],[398,284],[393,298],[397,312],[408,322],[424,326],[432,318],[430,300],[424,289],[412,297],[418,306]] },
+  { n: 'R-stem', w: 22, p: [[440,263],[445,290],[450,312],[454,322]] },
+  { n: 'R-bowl', w: 22, p: [[442,262],[458,261],[464,269],[460,282],[452,292],[466,289],[463,305],[460,317]] },
+  { n: 'A', w: 22, p: [[477,256],[480,270],[486,282],[493,272],[496,259],[500,275],[504,292],[507,306],[502,314],[490,314],[483,305],[482,293],[492,290],[503,292],[497,300]] },
+  { n: 'F1-stem', w: 22, p: [[513,258],[518,285],[521,300],[524,318]] },
+  { n: 'F1-top', w: 22, p: [[514,257],[532,258],[528,264]] },
+  { n: 'F1-mid', w: 22, p: [[519,288],[532,285],[540,284]] },
+  { n: 'F2-stem', w: 22, p: [[541,258],[545,285],[548,310],[550,318]] },
+  { n: 'F2-top', w: 22, p: [[542,257],[562,259],[559,267]] },
+  { n: 'F2-mid', w: 22, p: [[546,287],[565,286]] },
+  { n: 'I1', w: 22, p: [[571,262],[572,285],[573,312]] },
+  { n: 'I1-dot', w: 22, p: [[568,219],[576,228],[570,238],[567,244],[574,250],[572,258]] },
+  { n: 'T-stem', w: 22, p: [[598,259],[596,285],[593,305],[596,318]] },
+  { n: 'T-bar', w: 22, p: [[588,268],[600,268],[612,273]] },
+  { n: 'I2', w: 22, p: [[625,272],[620,295],[615,312],[618,320]] },
+  { n: 'I2-dot', w: 22, p: [[616,227],[622,235],[630,243],[634,250],[625,255],[612,255],[620,262],[627,266]] },
+  { n: 'q1', w: 22, p: [[653,293],[662,280],[675,270],[688,266]] },
+  { n: 'q2', w: 22, p: [[665,308],[675,297],[688,290],[700,290],[696,298]] },
+  { n: 'N-down', w: 22, p: [[384,336],[392,365],[401,395]] },
+  { n: 'N-diag', w: 22, p: [[386,336],[396,348],[408,365],[419,383],[430,393]] },
+  { n: 'N-up', w: 22, p: [[431,391],[427,372],[421,355],[414,340],[408,326]] },
+  { n: 'A2', w: 22, p: [[438,384],[434,370],[438,352],[434,338],[447,335],[454,352],[461,372],[463,385]] },
+  { n: 'A2-bar', w: 22, p: [[432,372],[445,366],[455,364],[435,380],[445,388],[455,385]] },
+  { n: 'G2', w: 22, p: [[493,348],[489,328],[478,336],[470,350],[470,365],[478,380],[492,386],[503,378],[508,362],[500,352],[488,356],[489,369]] },
+  { n: 'R2-stem', w: 22, p: [[513,326],[519,348],[525,368],[528,388]] },
+  { n: 'R2-bowl', w: 22, p: [[514,324],[530,323],[536,333],[531,347],[540,347],[536,354],[538,370],[540,392]] },
+  { n: 'A3', w: 22, p: [[555,383],[551,370],[555,345],[562,322],[566,322],[572,345],[578,365],[576,385]] },
+  { n: 'A3-bar', w: 22, p: [[553,355],[575,355]] },
+  { n: 'D-stem', w: 22, p: [[586,322],[588,350],[587,375],[590,385]] },
+  { n: 'D-bowl', w: 22, p: [[590,322],[602,335],[606,355],[600,372],[590,378]] },
+  { n: 'E1', w: 22, p: [[615,357],[632,358],[635,340],[625,328],[612,335],[606,352],[610,372],[622,383],[635,378],[642,370]] },
+  { n: 'L', w: 22, p: [[650,333],[646,355],[642,378],[648,385],[658,385]] },
+  { n: 'E2', w: 22, p: [[662,372],[678,372],[692,385],[696,368],[688,351],[674,350],[664,362],[662,385],[670,400],[684,407],[696,400],[700,393]] },
+  { n: 'under', w: 24, p: [[453,404],[477,405],[500,402],[548,401],[535,390],[560,393],[590,402],[620,408],[630,411],[600,411],[560,413],[527,418]] },
+];
+
+/** thin runs of the artwork: w = widest point, t = width near the tip, free = nothing below it, p = centerline top to bottom */
+const DRIPS: { w: number; t: number; free: boolean; p: Pt[] }[] = [
+  { w: 2.9, t: 2.1, free: true, p: [[399.9,406.4],[399.9,409.4],[399.9,412.4],[399.9,415.4],[399.9,418.4],[399.9,421.4],[399.9,424.4],[400,427.4],[400.1,430.4],[400.3,433.4],[400.4,436.4],[400.4,439.4],[400.4,442.4],[400.2,445.4],[400.3,448.4],[400.8,449.5]] },
+  { w: 2.5, t: 1.8, free: true, p: [[402.8,406.4],[403.3,409.4],[403.4,412.4],[403.4,415.4],[403.4,418.4],[403.5,421.4],[403.5,424.4],[403.5,427.4],[403.6,430.4],[403.6,433.4],[403.7,436.4],[403.8,436.8]] },
+  { w: 4.3, t: 2, free: false, p: [[414.1,303],[414.4,306],[414.1,309],[413.9,310.8]] },
+  { w: 4.5, t: 1.9, free: true, p: [[425.1,394.1],[424.8,397.1],[424.8,400.1],[424.8,403.1],[424.9,406.1],[424.9,409.1],[424.9,412.1],[424.9,415.1],[425.1,418.1],[425.1,421.1],[425.1,424.1],[425,427.1],[425.3,429.6]] },
+  { w: 4.5, t: 2, free: false, p: [[449.5,319.4],[449.4,322.4],[449.4,325.4],[449.1,327.5]] },
+  { w: 2.8, t: 2.1, free: false, p: [[453.2,387.1],[453.3,390.1],[453.5,393.1],[453.9,396.1]] },
+  { w: 3.3, t: 2.1, free: false, p: [[456.4,384.4],[456.5,387.4],[456.6,390.4],[456.7,393.4],[457.1,396.1]] },
+  { w: 4.5, t: 1.9, free: false, p: [[464.9,320.5],[465.6,323.5],[465.4,326.5],[465.4,329.5],[465.3,332.5],[465.3,334.4]] },
+  { w: 2.4, t: 1.8, free: false, p: [[468.9,318.5],[469.1,321.5],[469,324.5],[468.9,327.5],[468.9,330.1]] },
+  { w: 2.5, t: 2, free: true, p: [[474.5,416.1],[474.4,419.1],[474.5,422.1],[474.6,425.1],[474.7,428.1],[474.6,428.8]] },
+  { w: 2.3, t: 1.9, free: true, p: [[477,416.1],[477.3,419.1],[477.3,422.1],[477.3,425.1],[477.3,428.1],[477.3,431.1],[477.1,434.1],[476.9,437.1],[476.8,440.1],[476.6,443.1],[476.4,446.1],[476.3,449.1],[476.1,451.4]] },
+  { w: 2.8, t: 2.4, free: false, p: [[478.7,383.1],[478.6,386.1],[478.6,389.1],[478.6,392.1],[478.6,393.3]] },
+  { w: 2.6, t: 1.9, free: false, p: [[481.3,383.1],[481.6,386.1],[481.5,389.1],[481.3,392.1],[481.3,393.3]] },
+  { w: 2.1, t: 1.9, free: true, p: [[485.2,407.1],[485.3,410.1],[485.4,413.1],[485.4,416.1],[485.4,419.1],[485.4,422.1],[485.3,425.1],[485.7,427.8]] },
+  { w: 3.4, t: 2, free: false, p: [[492.2,386.1],[491.9,389.1],[492.4,392.1],[492.1,393.9]] },
+  { w: 4.5, t: 1.9, free: false, p: [[524.3,378.9],[523.6,381.9],[523.6,384.9],[523.6,387.9],[523.6,390.9],[523.3,393.9],[522.9,394.5]] },
+  { w: 2.3, t: 2, free: true, p: [[527.6,425.3],[527.3,428.3],[526.9,431.3],[526.8,434.3],[526.6,437.3],[526.4,440.3],[526.3,443.3],[526.2,446.3],[526.1,449.3],[526,452.3],[526,455.3],[526.1,458.3],[525.7,460.3]] },
+  { w: 2.1, t: 2, free: true, p: [[530.6,424],[530.8,427],[530.8,430],[530.9,433],[530.9,436],[531.1,439],[530.9,441.8]] },
+  { w: 4.5, t: 1.9, free: false, p: [[549,311.3],[549.4,314.3],[549.1,317.3],[548.7,320.3],[548.4,323.3],[548.1,326.3],[547.7,329.3],[547.4,332.3],[547.1,335.3],[546.8,338.3],[545.6,339.8]] },
+  { w: 3, t: 1.8, free: true, p: [[574.6,415.6],[574.8,418.6],[574.8,421.6],[574.8,424.6],[574.7,427.6],[574.6,430.6],[574.4,433.6],[574.4,436.6],[574.5,439.6],[574.6,442.6],[574.8,445.6],[574.9,448.6],[575.1,451.6],[575.8,454.6],[575.9,455]] },
+  { w: 4.5, t: 4.3, free: false, p: [[576,379.8],[576.1,382.8],[576.1,385.8],[574.8,387.4]] },
+  { w: 3.1, t: 2, free: false, p: [[587.1,378.3],[586.9,381.3],[586.9,384.3],[586.9,387.3],[586.9,390.3],[586.6,391.3]] },
+  { w: 2.3, t: 2, free: true, p: [[593.4,416.6],[593.1,419.6],[593.1,422.6],[592.8,425.6],[592.9,428.5]] },
+  { w: 2.3, t: 2, free: false, p: [[594.8,383.6],[594.6,386.6],[594.4,389.6],[594.2,392.6],[594.1,393.6]] },
+  { w: 2.5, t: 1.9, free: true, p: [[595.9,416.6],[595.8,419.6],[595.8,422.6],[595.7,425.6],[595.7,428.6],[595.6,431.6],[595.5,434.6],[595.5,436.6]] },
+  { w: 2.5, t: 1.8, free: false, p: [[597.3,383.6],[597.6,386.6],[597.8,389.6],[598.1,392.6],[598.2,394.5]] },
+  { w: 2.1, t: 1.9, free: false, p: [[598.7,312.9],[598.8,315.9],[598.9,318.9],[599,321.9]] },
+  { w: 3.9, t: 1.9, free: false, p: [[623.2,384.3],[622.9,387.3],[623.3,390.3],[623.4,393.3],[623.4,396.3],[623.2,399.3],[622.9,401.5]] },
+  { w: 2.8, t: 2.1, free: true, p: [[641.9,390.4],[641.3,393.4],[641.2,396.4],[641.1,399.4],[641.1,402.4],[640.9,405.4],[640.8,408.4],[640.5,411.4],[640.5,414.4],[640.6,417.4],[640.8,420.4],[640.9,423.4],[641.1,426.4],[641.1,429.4],[641.3,432.4],[641.4,435.4],[641.5,436.5]] },
+  { w: 3, t: 1.8, free: true, p: [[645,390.6],[645.2,393.6],[645.3,396.6],[645.4,399.6],[645.3,402.6],[644.9,405.6],[645.1,408.6],[645.3,411.6],[645.4,414.6],[645.6,417.6],[645.9,420.6],[646.3,423.6],[646.7,426.6],[646.9,427.3]] },
+  { w: 4.5, t: 1.9, free: false, p: [[666.9,314.8],[668,317.8],[668.1,320.8],[668.2,323.8],[668.2,326.8],[668.2,329.8],[668.3,332.8],[668.3,335.8],[668.3,338.8],[668.3,341.8],[668.4,344.8],[668.4,347.8],[668.4,350.8],[668.4,351.3]] },
+  { w: 2.3, t: 2, free: false, p: [[671.8,312.8],[671.8,315.8],[672,318.8],[672.2,321.8],[672.5,324.8],[672.7,327.8],[672.8,330.8],[672.7,333.8],[672.6,336.8],[672.5,339.8],[672.4,342.8],[672.3,345.8],[671.9,348.8],[671.9,349]] },
+  { w: 3.1, t: 1.9, free: true, p: [[675.9,415.3],[675.8,418.3],[675.8,421.3],[675.7,424.3],[675.6,427.3],[675.4,430.3],[675.3,433.3],[675.1,436.3],[674.9,439.3],[675.4,441.3]] },
+  { w: 2.3, t: 2, free: false, p: [[679.2,305.8],[679.2,308.8],[679.1,311.8],[679,314.8],[678.9,317.8],[679,320.8],[679.1,323.8],[679.3,326.8],[679.4,329.8],[679.4,332.8],[679.3,334.3]] },
+];
+
+/** Catmull-Rom through the points, as a dense polyline (so lengths are real, no pathLength tricks) */
+function dense(pts: Pt[], step = 1.5): Pt[] {
+  const out: Pt[] = [];
+  const n = pts.length;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[Math.max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(i + 2, n - 1)];
+    const k = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let j = 0; j < k; j++) {
+      const t = j / k, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((a) => 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)) as Pt);
+    }
   }
-  const cum = [0];
-  for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
-  return { pts, cum };
+  out.push(pts[n - 1]);
+  return out;
+}
+const toD = (pts: Pt[]) => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+const r1 = (v: number) => Math.round(v * 10) / 10;
+/** steady pseudo-random 0..1 per index, so every build looks the same */
+const rnd = (i: number, salt = 0) => {
+  const v = Math.sin((i + 1) * 127.1 + salt * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+// ---- the writing: one stroke after the other, time follows length ----
+const LIFT = 22; // ms the marker is off the wall between strokes
+const lines = STROKES.map((s) => {
+  const pts = dense(s.p);
+  return { ...s, pts, len: lengthOf(pts) };
+});
+const inkTime = duration - LIFT * (lines.length - 1);
+const totalLen = lines.reduce((a, s) => a + s.len, 0);
+let clock = 0;
+const strokes = lines.map((s) => {
+  const dur = (s.len / totalLen) * inkTime;
+  const out = { d: toD(s.pts), w: s.w, len: Math.ceil(s.len), start: Math.round(clock), dur: Math.round(dur), pts: s.pts };
+  clock += dur + LIFT;
+  return out;
+});
+
+/** when does the marker pass closest to this point? */
+function passedAt(pt: Pt): number {
+  let best = Infinity, at = 0;
+  for (const s of strokes) {
+    s.pts.forEach((q, i) => {
+      const dist = Math.hypot(q[0] - pt[0], q[1] - pt[1]);
+      if (dist < best) { best = dist; at = s.start + (s.dur * i) / (s.pts.length - 1); }
+    });
+  }
+  return at;
 }
 
-const subs = paths.flatMap((p) => p.d.split(/(?=M)/).map((x) => x.trim()).filter(Boolean));
-const traced = subs.map((d) => ({ d, ...trace(d) }));
-// the long connected body of the tag is the stroke the "hand" draws
-const main = traced.reduce((a, b) => (b.cum[b.cum.length - 1] > a.cum[a.cum.length - 1] ? b : a));
-const mainLen = main.cum[main.cum.length - 1];
-const bodyTime = duration * 0.7;
-const detailTime = duration - bodyTime;
+// ---- the drips ----
+const drips = DRIPS.map((dr, i) => {
+  const len = lengthOf(dr.p);
+  const start = passedAt(dr.p[0]) + 120 + rnd(i) * 260;
+  // free drips run down the artwork briskly, then keep going below it; the others creep
+  const dur = dr.free ? 500 + len * 38 : 1400 + len * 130;
+  const top: Pt = [dr.p[0][0], dr.p[0][1] - 0.5];
+  const end = dr.p[dr.p.length - 1];
+  const d = toD([top, ...dr.p.slice(1, -1), [end[0], end[1] + 0.4]]);
+  // the part that runs on past the artwork
+  let ext = null;
+  if (dr.free) {
+    const x = dr.p[Math.max(dr.p.length - 2, 0)][0];
+    const y0 = end[1] - 1.4;
+    const run = Math.round(26 + rnd(i, 1) * 104 - Math.min(len, 40) * 0.3); // varied, 14..130 units
+    const y1 = end[1] + run;
+    const a = (dr.t * 0.8) / 2; // half width where it leaves the artwork
+    const b = 0.42; // half width at the far end
+    const bead = r1(1.05 + rnd(i, 2) * 0.5);
+    const s2 = start + dur * 0.92;
+    ext = {
+      x: r1(x), y0: r1(y0), y1: r1(y1), run: r1(y1 - y0), bead,
+      poly: `${r1(x - a)},${r1(y0)} ${r1(x + a)},${r1(y0)} ${r1(x + b)},${r1(y1)} ${r1(x - b)},${r1(y1)}`,
+      w: r1(dr.t + 2.4),
+      start: Math.round(s2),
+      dur: Math.round(Math.max(8000, (drip - s2) * (0.72 + rnd(i, 3) * 0.28))),
+    };
+  }
+  return { d, w: dr.w, len: Math.ceil(len + 1), start: Math.round(start), dur: Math.round(dur), free: dr.free, ext };
+});
+const exts = drips.flatMap((d) => (d.ext ? [d.ext] : []));
+const bottom = Math.max(vy + vh, ...exts.map((e) => e.y1 + 4));
 
-const bounds = (q: { pts: Pt[] }) => {
-  const xs = q.pts.map((v) => v[0]), ys = q.pts.map((v) => v[1]);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-};
-// after the body: details left to right, drips (thin and tall) last
-const details = traced.filter((p) => p !== main).map((p) => ({ p, b: bounds(p) }));
-const isDrip = (b: ReturnType<typeof bounds>) => b.x1 - b.x0 < 9 && b.y1 - b.y0 > 22;
-const queue = [
-  ...details.filter((x) => !isDrip(x.b)).sort((a, b) => a.b.x0 - b.b.x0),
-  ...details.filter((x) => isDrip(x.b)).sort((a, b) => a.b.x0 - b.b.x0),
+// The marker is fatter than the letters, so it would also paint the tops of
+// whatever sits right under a line before the hand gets there. Each line of
+// the tag is therefore kept to its own band: "Graffiti" above the seam
+// between the two rows, "na Gradele" out of the underline's area.
+const ROW_SEAM: Pt[] = [[354, 329], [436, 329], [452, 325], [470, 321], [600, 320], [625, 323], [645, 328], [726, 336]];
+const UNDERLINE: Pt[] = [[448, 392.5], [530, 392.5], [545, 387], [560, 387], [585, 391], [600, 395], [625, 400], [640, 410], [640, 432], [448, 432]];
+const box = `M${vx - 20} ${vy - 20}H${vx + vw + 20}V${vy + vh + 20}H${vx - 20}Z`;
+const firstBottom = STROKES.findIndex((s) => s.n === 'N-down');
+const firstUnder = STROKES.findIndex((s) => s.n === 'under');
+const rows = [
+  { strokes: strokes.slice(0, firstBottom), clip: `M${vx - 20} ${vy - 20}H${vx + vw + 20}${[...ROW_SEAM].reverse().map((p) => `L${p[0]} ${p[1]}`).join('')}Z` },
+  { strokes: strokes.slice(firstBottom, firstUnder), clip: `${box}${toD(UNDERLINE)}Z` },
+  { strokes: strokes.slice(firstUnder), clip: '' },
 ];
-const step = detailTime / Math.max(queue.length, 1);
-const timed = [
-  { d: main.d, start: 0, dur: bodyTime, len: mainLen },
-  ...queue.map((x, i) => ({ d: x.p.d, start: bodyTime * 0.92 + i * step, dur: isDrip(x.b) ? 320 : 220, len: x.p.cum[x.p.cum.length - 1] })),
-];
-const id = 'tag' + Math.round(Math.abs(viewBox.length * 9973 + subs.length)).toString(36);
+
+const id = 'tag' + Math.round(Math.abs(viewBox.length * 9973 + strokes.length)).toString(36);
+const pad = 20;
 ---
 
-<svg class:list={['tag-logo', cls]} viewBox={viewBox} role="img" aria-label="Graffiti na Gradele" style={`--tag-delay:${delay}ms`}>
+<svg class:list={['tag-logo', cls]} viewBox={viewBox} role="img" aria-label="Graffiti na Gradele" style={`--tag-delay:${delay}ms;--tag-end:${duration}ms`}>
   <defs>
-    <mask id={id} maskUnits="userSpaceOnUse" x={vx - 20} y={vy - 20} width={vw + 40} height={vh + 40}>
+    {rows.map((row, i) => row.clip && <clipPath id={`${id}c${i}`}><path d={row.clip} clip-rule="evenodd" /></clipPath>)}
+    <mask id={id} maskUnits="userSpaceOnUse" x={vx - pad} y={vy - pad} width={vw + pad * 2} height={vh + pad * 2}>
       {
-        timed.map((p) => (
-          <g style={`--s:${Math.round(p.start)}ms;--l:${Math.round(p.dur)}ms;--len:${Math.ceil(p.len * 1.08 + 4)}`}>
-            <path class="tag-fill" d={p.d} fill="#fff" />
-            <path class="tag-stroke" d={p.d} fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+        rows.map((row, i) => (
+          <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" clip-path={row.clip ? `url(#${id}c${i})` : undefined}>
+            {row.strokes.map((s) => <path class="tag-ink" d={s.d} stroke-width={s.w} style={`--s:${s.start}ms;--l:${s.dur}ms;--len:${s.len};--from:${s.len + s.w / 2 + 1}`} />)}
           </g>
         ))
       }
+      <rect class="tag-settle" x={vx - pad} y={vy - pad} width={vw + pad * 2} height={vh + pad * 2} fill="#fff" />
+      <g fill="none" stroke="#000">
+        {drips.map((d) => <path d={d.d} stroke-width={r1(d.w + 0.5)} />)}
+      </g>
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        {drips.map((d) => <path class:list={['tag-drip', d.free && 'tag-drip--free']} d={d.d} stroke-width={r1(d.w + 1.3)} style={`--s:${d.start}ms;--l:${d.dur}ms;--len:${d.len};--from:${r1(d.len + d.w / 2 + 2)}`} />)}
+      </g>
+    </mask>
+    <mask id={`${id}x`} maskUnits="userSpaceOnUse" x={vx - pad} y={vy + vh / 2} width={vw + pad * 2} height={bottom - vy - vh / 2}>
+      <g fill="none" stroke="#fff">
+        {exts.map((e) => <path class="tag-run" d={`M${e.x} ${e.y0}V${r1(e.y1 + 0.5)}`} stroke-width={e.w} style={`--s:${e.start}ms;--l:${e.dur}ms;--len:${Math.ceil(e.run + 1)}`} />)}
+      </g>
     </mask>
   </defs>
   <g mask={`url(#${id})`}>
     {paths.map((p) => <path d={p.d} fill={p.fill ?? fill} />)}
+  </g>
+  <g fill={fill} aria-hidden="true">
+    <g mask={`url(#${id}x)`}>
+      {exts.map((e) => <polygon points={e.poly} />)}
+    </g>
+    {exts.map((e) => <circle class="tag-bead" cx={e.x} cy={e.y1} r={e.bead} style={`--s:${e.start}ms;--l:${e.dur}ms;--run:${e.run}px`} />)}
   </g>
 </svg>
 
@@ -103,22 +257,50 @@ const id = 'tag' + Math.round(Math.abs(viewBox.length * 9973 + subs.length)).toS
     width: 100%;
     height: auto;
     overflow: visible;
+    /* the long drips run on under the logo; they must not catch clicks */
+    pointer-events: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .tag-stroke {
-      stroke-dasharray: var(--len) var(--len);
-      animation: tag-draw var(--l) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--tag-delay) + var(--s)) both;
+    /* the marker: each stroke is dashed on from its first point */
+    .tag-ink {
+      stroke-dasharray: var(--len) 9999;
+      animation: tag-write var(--l) cubic-bezier(0.4, 0.1, 0.5, 1) calc(var(--tag-delay) + var(--s)) both;
     }
-    .tag-fill {
-      animation: tag-close calc(var(--l) * 0.6) ease-out calc(var(--tag-delay) + var(--s) + var(--l) * 0.55) both;
+    /* paint settles into the last specks the marker tip missed */
+    .tag-settle {
+      animation: tag-show 500ms ease-out calc(var(--tag-delay) + var(--tag-end)) both;
+    }
+    /* drips inside the artwork: quick at first, then creeping */
+    .tag-drip {
+      stroke-dasharray: var(--len) 9999;
+      animation: tag-write var(--l) cubic-bezier(0.1, 0.6, 0.2, 1) calc(var(--tag-delay) + var(--s)) both;
+    }
+    /* free drips pool at the tip of the artwork, then run on (see .tag-run) */
+    .tag-drip--free {
+      animation-timing-function: cubic-bezier(0.3, 0.2, 0.6, 1);
+    }
+    /* the run past the artwork: most of the way in the first seconds, then slower and slower */
+    .tag-run {
+      stroke-dasharray: var(--len) 9999;
+      --from: var(--len);
+      animation: tag-write var(--l) cubic-bezier(0.08, 0.55, 0.2, 1) calc(var(--tag-delay) + var(--s)) both;
+    }
+    .tag-bead {
+      animation:
+        tag-show 1ms linear calc(var(--tag-delay) + var(--s)) both,
+        tag-fall var(--l) cubic-bezier(0.08, 0.55, 0.2, 1) calc(var(--tag-delay) + var(--s)) both;
     }
   }
-  @keyframes tag-draw {
-    from { stroke-dashoffset: var(--len); }
+  @keyframes tag-write {
+    from { stroke-dashoffset: var(--from); }
     to { stroke-dashoffset: 0; }
   }
-  @keyframes tag-close {
+  @keyframes tag-show {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+  @keyframes tag-fall {
+    from { transform: translateY(calc(var(--run) * -1)); }
+    to { transform: translateY(0); }
   }
 </style>
