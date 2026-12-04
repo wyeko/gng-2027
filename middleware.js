@@ -10,7 +10,7 @@
  *   sessions are logged out).
  * - Query strings (?za=Brand&kat=...) and #hash survive the unlock.
  */
-import { next } from '@vercel/functions';
+import { next, rewrite } from '@vercel/functions';
 
 const PASSWORD_HASH = '2ff96d146ba7d8acc5de4a6f8c219ac8b3c8982d7cc31a2bf13e67d3d8580aa2';
 const COOKIE = 'gng_partner';
@@ -28,23 +28,29 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function isPublic(url) {
-  const host = url.hostname;
-  if (host === 'gng.hr' || host === 'www.gng.hr') {
-    return url.pathname === '/' || url.pathname === '/home' || url.pathname === '/home/';
-  }
-  return false;
-}
-
 function safeReturnPath(value) {
   // only same-site paths, never an absolute URL
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/';
   return value;
 }
 
+const HOME_HOSTS = new Set(['gng.hr', 'www.gng.hr']);
+
 export default async function middleware(request) {
   const url = new URL(request.url);
-  if (isPublic(url)) return next();
+
+  // gng.hr / www.gng.hr: the public teaser homepage; /2027 goes to the partner page
+  if (HOME_HOSTS.has(url.hostname)) {
+    if (url.pathname === '/2027' || url.pathname.startsWith('/2027/')) {
+      const target = new URL(url.pathname.replace(/^\/2027/, '') || '/', 'https://2027.gng.hr');
+      target.search = url.search;
+      return Response.redirect(target.toString(), 307);
+    }
+    if (url.pathname === '/home' || url.pathname === '/home/') {
+      return Response.redirect(new URL('/', url).toString(), 308);
+    }
+    if (url.pathname === '/') return rewrite(new URL('/home/', url));
+  }
 
   if (url.pathname === '/__unlock' && request.method === 'POST') {
     const form = await request.formData();
