@@ -26,6 +26,13 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     <meta name="description" content="Graffiti na Gradele, festival grafita, murala i glazbe u Bolu na Braču. Više informacija uskoro." />
     <meta name="theme-color" content="#FFF6D6" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // the tag is written once per visit; coming back shows it finished
+      try {
+        if (sessionStorage.getItem('gng-home-intro')) document.documentElement.classList.add('intro-seen');
+        else sessionStorage.setItem('gng-home-intro', '1');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <main class="home">
@@ -252,25 +259,28 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
 
   /* ---------- motion: the logo is drawn on like a tag (TagLogo), the rest follows ---------- */
   @media (prefers-reduced-motion: no-preference) {
-    :global(.home__spark--a) {
+    :global(html.intro-seen) :global(.home__spark--a) {
+      animation: twinkle 3.6s var(--inout) infinite;
+    }
+    :global(html:not(.intro-seen)) :global(.home__spark--a) {
       animation: sparkle-pop 500ms var(--pop) 3000ms both, twinkle 3.6s var(--inout) 3.6s infinite;
     }
-    :global(.home__spark--b) {
+    :global(html:not(.intro-seen)) :global(.home__spark--b) {
       animation: sparkle-pop 500ms var(--pop) 3150ms both;
     }
-    :global(.home__spark--c) {
+    :global(html:not(.intro-seen)) :global(.home__spark--c) {
       animation: sparkle-pop 500ms var(--pop) 3250ms both;
     }
-    .home__where,
-    .home__soon,
-    .home__soon-en,
-    .home__foot {
+    :global(html:not(.intro-seen)) .home__where,
+    :global(html:not(.intro-seen)) .home__soon,
+    :global(html:not(.intro-seen)) .home__soon-en,
+    :global(html:not(.intro-seen)) .home__foot {
       animation: rise-12 500ms var(--out) both;
     }
-    .home__where { animation-delay: 2700ms; }
-    .home__soon { animation-delay: 2800ms; }
-    .home__soon-en { animation-delay: 2900ms; }
-    .home__foot { animation-delay: 3100ms; }
+    :global(html:not(.intro-seen)) .home__where { animation-delay: 1500ms; }
+    :global(html:not(.intro-seen)) .home__soon { animation-delay: 1600ms; }
+    :global(html:not(.intro-seen)) .home__soon-en { animation-delay: 1700ms; }
+    :global(html:not(.intro-seen)) .home__foot { animation-delay: 1800ms; }
     .m2g[open] {
       animation: m2g-in 220ms var(--out);
     }

@@ -262,30 +262,30 @@ const pad = 20;
   }
   @media (prefers-reduced-motion: no-preference) {
     /* the marker: each stroke is dashed on from its first point */
-    .tag-ink {
+    :global(html:not(.intro-seen)) .tag-ink {
       stroke-dasharray: var(--len) 9999;
       animation: tag-write var(--l) cubic-bezier(0.4, 0.1, 0.5, 1) calc(var(--tag-delay) + var(--s)) both;
     }
     /* paint settles into the last specks the marker tip missed */
-    .tag-settle {
+    :global(html:not(.intro-seen)) .tag-settle {
       animation: tag-show 500ms ease-out calc(var(--tag-delay) + var(--tag-end)) both;
     }
     /* drips inside the artwork: quick at first, then creeping */
-    .tag-drip {
+    :global(html:not(.intro-seen)) .tag-drip {
       stroke-dasharray: var(--len) 9999;
       animation: tag-write var(--l) cubic-bezier(0.1, 0.6, 0.2, 1) calc(var(--tag-delay) + var(--s)) both;
     }
     /* free drips pool at the tip of the artwork, then run on (see .tag-run) */
-    .tag-drip--free {
+    :global(html:not(.intro-seen)) .tag-drip--free {
       animation-timing-function: cubic-bezier(0.3, 0.2, 0.6, 1);
     }
     /* the run past the artwork: most of the way in the first seconds, then slower and slower */
-    .tag-run {
+    :global(html:not(.intro-seen)) .tag-run {
       stroke-dasharray: var(--len) 9999;
       --from: var(--len);
       animation: tag-write var(--l) cubic-bezier(0.08, 0.55, 0.2, 1) calc(var(--tag-delay) + var(--s)) both;
     }
-    .tag-bead {
+    :global(html:not(.intro-seen)) .tag-bead {
       animation:
         tag-show 1ms linear calc(var(--tag-delay) + var(--s)) both,
         tag-fall var(--l) cubic-bezier(0.08, 0.55, 0.2, 1) calc(var(--tag-delay) + var(--s)) both;
