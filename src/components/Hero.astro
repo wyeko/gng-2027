@@ -19,7 +19,7 @@ const posterImg = await getImage({ src: poster, width: 600, format: 'webp', qual
     <div class="hero__copy">
       <p class="k c-magenta hero__kicker">{d.kicker}</p>
       <h1 id="hero-title" class="d h1 hero__h1">
-        <span class="hero__h1-a">{d.h1a}</span>
+        <span class="hero__h1-a" data-brand-tpl={d.h1aBrand}>{d.h1a}</span>
         <span class="hero__h1-b accent">{d.h1b}</span>
       </h1>
       <p class="lead hero__lead">{d.lead}</p>

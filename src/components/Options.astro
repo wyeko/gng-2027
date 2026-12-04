@@ -13,25 +13,29 @@ const { lang } = Astro.props;
 const d = t(lang).options;
 const cats = d.picker.cats;
 // Real radios: works without JS, arrow keys move between categories.
-// ?kat=<id> preselects a category (links like /?kat=moda keep working).
+// ?kat=<id> preselects a category (links like /?kat=moda keep working);
+// ?za=<Brand> personalises the titles (see main.ts).
 const showCss = cats
   .map((c) => `.picker:has(#kat-${c.id}:checked) [data-idea="${c.id}"]`)
   .join(',\n');
-const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent(t(lang).contact.mailSubject)}`;
+const c = t(lang).contact;
+const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent(c.mailSubject)}`;
+// no ?kat in the link: start on the general ideas, like the previous site
+const defaultCat = 'opce';
 ---
 
 <Section id="partnership" bg="mesh">
-  <SectionHead id="partnership" kicker={d.kicker} lead={d.lead}>{d.h2}</SectionHead>
+  <SectionHead id="partnership" kicker={d.kicker} lead={d.lead} brandTpl={d.h2Brand}>{d.h2}</SectionHead>
 
   <form class="picker card card--solid" data-picker data-reveal="up" onsubmit="return false">
     <fieldset>
-      <legend class="k c-teal">{d.picker.legend}</legend>
+      <legend class="k c-teal" data-brand-tpl={d.picker.legendBrand}>{d.picker.legend}</legend>
       <div class="picker__pills">
         {
-          cats.map((c, i) => (
+          cats.map((cat) => (
             <label class="pill">
-              <input type="radio" name="kat" id={`kat-${c.id}`} value={c.id} checked={i === 0} />
-              <span>{c.label}</span>
+              <input type="radio" name="kat" id={`kat-${cat.id}`} value={cat.id} checked={cat.id === defaultCat} />
+              <span>{cat.label}</span>
             </label>
           ))
         }
@@ -39,13 +43,14 @@ const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent(t(lang).c
     </fieldset>
     <div class="picker__ideas" aria-live="polite">
       {
-        cats.map((c) => (
-          <p class="d picker__idea" data-idea={c.id}>
-            {c.idea}
+        cats.map((cat) => (
+          <p class="d picker__idea" data-idea={cat.id}>
+            {cat.idea}
           </p>
         ))
       }
     </div>
+    <p class="picker__note">{d.picker.note}</p>
   </form>
   <style is:inline set:html={`${showCss} { visibility: visible; opacity: 1; transform: none; transition: visibility 0s linear 120ms; } @media (prefers-reduced-motion: no-preference) { ${showCss} { animation: idea-in 260ms var(--out) 120ms both; } }`}></style>
 
@@ -67,7 +72,7 @@ const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent(t(lang).c
     <div class="incl__cta grain on-pink">
       <h3 class="d t-32">{d.cta.title}</h3>
       <p>{d.cta.text}</p>
-      <a class="btn btn--white" href={mail}>{d.cta.button}</a>
+      <a class="btn btn--white" href={mail} data-mail-tpl={c.mailSubjectBrand}>{d.cta.button}</a>
       <Photo class="incl__cta-photo" src={photo('sprayhand')} alt="" pos="70% 50%" sizes="(min-width: 900px) 400px, 100vw" />
     </div>
   </div>
@@ -136,6 +141,11 @@ const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent(t(lang).c
   }
   .picker__ideas {
     display: grid;
+  }
+  .picker__note {
+    padding-top: 14px;
+    border-top: 1px solid var(--light-blue);
+    color: var(--teal-text);
   }
   .picker__idea {
     grid-area: 1 / 1;

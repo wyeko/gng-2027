@@ -75,6 +75,27 @@ function initLangLinks() {
   });
 }
 
+/* ---------- personalised links: ?za=<Brand> (or ?brand=) puts the brand in the titles ---------- */
+function initBrand() {
+  const q = new URLSearchParams(location.search);
+  const brand = (q.get('za') || q.get('brand') || '')
+    .replace(/[<>"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40);
+  if (!brand) return;
+  const fill = (tpl: string) => tpl.replace(/\{brand\}/g, brand);
+  document.querySelectorAll<HTMLElement>('[data-brand-tpl]').forEach((el) => {
+    el.textContent = fill(el.dataset.brandTpl!);
+  });
+  document.querySelectorAll<HTMLAnchorElement>('a[data-mail-tpl]').forEach((a) => {
+    const address = a.href.split('?')[0];
+    a.href = `${address}?subject=${encodeURIComponent(fill(a.dataset.mailTpl!))}`;
+  });
+  const title = document.documentElement.dataset.titleBrand;
+  if (title) document.title = fill(title);
+}
+
 /* ---------- category picker: ?kat=<id> preselects, and the URL follows ---------- */
 function initPicker() {
   const form = document.querySelector<HTMLFormElement>('[data-picker]');
@@ -88,7 +109,9 @@ function initPicker() {
     const input = e.target as HTMLInputElement;
     if (input.name !== 'kat') return;
     const url = new URL(location.href);
-    url.searchParams.set('kat', input.value);
+    // the general category is the default, so it needs no parameter
+    if (input.value === 'opce') url.searchParams.delete('kat');
+    else url.searchParams.set('kat', input.value);
     history.replaceState(history.state, '', url);
   });
 }
@@ -162,6 +185,7 @@ function initAftermovie() {
   playBtn?.addEventListener('click', () => mount(current));
 }
 
+initBrand();
 initReveals();
 initHeader();
 initHero();

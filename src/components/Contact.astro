@@ -18,13 +18,13 @@ const socials = [
 <section id="contact" class="contact grain on-pink" aria-labelledby="contact-title">
   <div class="wrap contact__main">
     <div class="contact__copy" data-reveal="up">
-      <h2 id="contact-title" class="d h2">{d.h2}</h2>
+      <h2 id="contact-title" class="d h2" data-brand-tpl={d.h2Brand}>{d.h2}</h2>
       <p class="lead">{d.lead}</p>
       <div class="contact__actions">
-        <a class="btn btn--white" href={mail}>{d.button}</a>
+        <a class="btn btn--white" href={mail} data-mail-tpl={d.mailSubjectBrand}>{d.button}</a>
         <p class="contact__person">
           <strong>{site.contactName}</strong><br />
-          <a href={mail}>{site.contactEmail}</a>
+          <a href={mail} data-mail-tpl={d.mailSubjectBrand}>{site.contactEmail}</a>
         </p>
       </div>
     </div>
