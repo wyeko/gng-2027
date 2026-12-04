@@ -7,7 +7,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
 import '../styles/motion.css';
-import logo from '../assets/brand/logo-teal.svg?url';
+import TagLogo from '../components/TagLogo.astro';
 import Bg from '../components/ui/Bg.astro';
 import Photo from '../components/ui/Photo.astro';
 import Sparkle from '../components/ui/Sparkle.astro';
@@ -26,7 +26,6 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     <meta name="description" content="Graffiti na Gradele, festival grafita, murala i glazbe u Bolu na Braču. Više informacija uskoro." />
     <meta name="theme-color" content="#FFF6D6" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href={logo} />
   </head>
   <body>
     <main class="home">
@@ -34,7 +33,7 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
 
       <div class="home__center">
         <h1 class="home__tag">
-          <img src={logo} width="332" height="256" alt="Graffiti na Gradele" />
+          <TagLogo delay={250} duration={2600} />
           <Sparkle class="home__spark home__spark--a" size={52} style="right:-2%;top:2%" />
           <Sparkle class="home__spark home__spark--b" size={24} style="right:9%;top:16%" />
           <Sparkle class="home__spark home__spark--c" size={20} style="left:4%;bottom:12%" />
@@ -114,10 +113,6 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     position: relative;
     margin: 0;
     width: min(78vw, 620px);
-  }
-  .home__tag img {
-    width: 100%;
-    height: auto;
   }
   .home__where {
     margin-top: 8px;
@@ -243,27 +238,16 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     }
   }
 
-  /* ---------- motion: the logo is sprayed on like a tag ---------- */
+  /* ---------- motion: the logo is drawn on like a tag (TagLogo), the rest follows ---------- */
   @media (prefers-reduced-motion: no-preference) {
-    .home__tag img {
-      -webkit-mask-image: linear-gradient(100deg, #000 42%, transparent 58%);
-      mask-image: linear-gradient(100deg, #000 42%, transparent 58%);
-      -webkit-mask-size: 260% 100%;
-      mask-size: 260% 100%;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      animation:
-        tag-spray 1600ms var(--inout) 150ms both,
-        tag-settle 1800ms var(--out) both;
-    }
     :global(.home__spark--a) {
-      animation: sparkle-pop 500ms var(--pop) 1700ms both, twinkle 3.6s var(--inout) 2.4s infinite;
+      animation: sparkle-pop 500ms var(--pop) 3000ms both, twinkle 3.6s var(--inout) 3.6s infinite;
     }
     :global(.home__spark--b) {
-      animation: sparkle-pop 500ms var(--pop) 1850ms both;
+      animation: sparkle-pop 500ms var(--pop) 3150ms both;
     }
     :global(.home__spark--c) {
-      animation: sparkle-pop 500ms var(--pop) 1950ms both;
+      animation: sparkle-pop 500ms var(--pop) 3250ms both;
     }
     .home__where,
     .home__soon,
@@ -271,24 +255,16 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     .home__foot {
       animation: rise-12 500ms var(--out) both;
     }
-    .home__where { animation-delay: 1750ms; }
-    .home__soon { animation-delay: 1850ms; }
-    .home__soon-en { animation-delay: 1950ms; }
-    .home__foot { animation-delay: 2100ms; }
+    .home__where { animation-delay: 2700ms; }
+    .home__soon { animation-delay: 2800ms; }
+    .home__soon-en { animation-delay: 2900ms; }
+    .home__foot { animation-delay: 3100ms; }
     .m2g[open] {
       animation: m2g-in 220ms var(--out);
     }
     .m2g[open]::backdrop {
       animation: m2g-fade 220ms var(--out);
     }
-  }
-  @keyframes tag-spray {
-    from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
-    to { -webkit-mask-position: 0 0; mask-position: 0 0; }
-  }
-  @keyframes tag-settle {
-    from { transform: scale(1.04) rotate(-2deg); filter: blur(2px); }
-    to { transform: none; filter: none; }
   }
   @keyframes m2g-in {
     from { opacity: 0; transform: translateY(12px) scale(0.97); }
