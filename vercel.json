@@ -1,36 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    {
-      "source": "/2027/:path*",
-      "has": [{ "type": "host", "value": "gng.hr" }],
-      "destination": "https://2027.gng.hr/:path*",
-      "permanent": false
-    },
-    {
-      "source": "/home",
-      "has": [{ "type": "host", "value": "gng.hr" }],
-      "destination": "/",
-      "permanent": true
-    }
+    { "source": "/2027/:path*", "has": [{ "type": "host", "value": "gng.hr" }], "destination": "https://2027.gng.hr/:path*", "permanent": false },
+    { "source": "/2027/:path*", "has": [{ "type": "host", "value": "www.gng.hr" }], "destination": "https://2027.gng.hr/:path*", "permanent": false },
+    { "source": "/home", "has": [{ "type": "host", "value": "www.gng.hr" }], "destination": "/", "permanent": true }
   ],
   "rewrites": [
-    {
-      "source": "/",
-      "has": [{ "type": "host", "value": "gng.hr" }],
-      "destination": "/home"
-    }
+    { "source": "/", "has": [{ "type": "host", "value": "www.gng.hr" }], "destination": "/home" },
+    { "source": "/", "has": [{ "type": "host", "value": "gng.hr" }], "destination": "/home" }
   ],
   "headers": [
     {
       "source": "/(.*)",
-      "missing": [{ "type": "host", "value": "gng.hr" }],
+      "missing": [
+        { "type": "host", "value": "gng.hr" },
+        { "type": "host", "value": "www.gng.hr" }
+      ],
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }]
     },
-    {
-      "source": "/(.+)",
-      "has": [{ "type": "host", "value": "gng.hr" }],
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }]
-    }
+    { "source": "/(.+)", "has": [{ "type": "host", "value": "www.gng.hr" }], "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }] },
+    { "source": "/(.+)", "has": [{ "type": "host", "value": "gng.hr" }], "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }] }
   ]
 }
