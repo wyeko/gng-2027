@@ -19,7 +19,7 @@ const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 export const config = {
   // assets are not secret and must load for the gate itself
-  matcher: ['/((?!_astro/|video/|favicon\\.svg|robots\\.txt).*)'],
+  matcher: ['/((?!_astro/|video/|fonts/|favicon\\.svg|robots\\.txt).*)'],
 };
 
 async function sha256(text) {
@@ -111,12 +111,13 @@ function gate(back, lang, wrong) {
 <title>${t.title}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-@font-face{font-family:'Archivo Gate';src:local('Archivo')}
+@font-face{font-family:'Archivo Gate';src:url(/fonts/archivo-latin-wdth.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Archivo Gate';src:url(/fonts/archivo-latin-ext-wdth.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{--ink:#0E2F4F;--teal:#055E75;--cta:#D40062;--magenta:#B8005A;--cream:#FFF6D6}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--cream)}
 body{min-height:100svh;display:grid;place-items:center;padding:20px;color:var(--ink);
-font-family:'Archivo','Archivo Variable',system-ui,sans-serif;
+font-family:'Archivo Gate',system-ui,sans-serif;
 background:radial-gradient(60% 55% at 15% 20%,#D8FBC9 0%,transparent 70%),radial-gradient(55% 60% at 85% 30%,#B9F3EC 0%,transparent 70%),radial-gradient(60% 60% at 50% 100%,#FFF0B8 0%,transparent 70%),var(--cream)}
 .card{width:min(100%,440px);background:#fff;border-radius:32px;padding:36px 32px 30px;
 box-shadow:0 30px 80px -30px rgba(14,47,79,.45);animation:in .32s cubic-bezier(.22,1,.36,1) both}
