@@ -22,8 +22,8 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Graffiti na Gradele · Bol, Brač · 21.–25.7.2027.</title>
-    <meta name="description" content="Graffiti na Gradele, festival grafita, murala i glazbe u Bolu na Braču. 21.–25. srpnja 2027. Više informacija uskoro." />
+    <title>Graffiti na Gradele · Bol, Brač</title>
+    <meta name="description" content="Graffiti na Gradele, festival grafita, murala i glazbe u Bolu na Braču. Više informacija uskoro." />
     <meta name="theme-color" content="#FFF6D6" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href={logo} />
@@ -40,10 +40,6 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
           <Sparkle class="home__spark home__spark--c" size={20} style="left:4%;bottom:12%" />
         </h1>
 
-        <p class="home__date">
-          <span class="d" aria-hidden="true">21.–25.7.<span>2027</span></span>
-          <span class="sr-only">21.–25. srpnja 2027.</span>
-        </p>
 
         <p class="k c-magenta home__where">Bol, Brač · 16. izdanje</p>
         <p class="d home__soon">Više informacija uskoro.</p>
@@ -122,29 +118,6 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
   .home__tag img {
     width: 100%;
     height: auto;
-  }
-  .home__date {
-    position: relative;
-    margin-top: -64px;
-    margin-left: min(44vw, 330px);
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    background: var(--orange);
-    color: var(--ink);
-    display: grid;
-    place-items: center;
-    transform: rotate(-10deg);
-    box-shadow: 0 10px 24px -12px rgb(14 47 79 / 0.45);
-    z-index: 2;
-  }
-  .home__date .d {
-    font-size: var(--fs-22);
-  }
-  .home__date .d span {
-    display: block;
-    margin-top: 4px;
-    font-size: var(--fs-13);
   }
   .home__where {
     margin-top: 8px;
@@ -268,14 +241,6 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
     .m2g__title {
       font-size: var(--fs-22);
     }
-    .home__date {
-      width: 96px;
-      height: 96px;
-      margin-top: -40px;
-    }
-    .home__date .d {
-      font-size: var(--fs-16);
-    }
   }
 
   /* ---------- motion: the logo is sprayed on like a tag ---------- */
@@ -290,9 +255,6 @@ const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
       animation:
         tag-spray 1600ms var(--inout) 150ms both,
         tag-settle 1800ms var(--out) both;
-    }
-    .home__date {
-      animation: slap 420ms var(--pop) 1500ms both;
     }
     :global(.home__spark--a) {
       animation: sparkle-pop 500ms var(--pop) 1700ms both, twinkle 3.6s var(--inout) 2.4s infinite;
