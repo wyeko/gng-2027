@@ -20,7 +20,7 @@ export const en = {
     sections: 'Sections',
   },
   hero: {
-    kicker: '16th edition · 21–25 July 2027 · Bol, Brač',
+    kicker: '15th edition · 21–25 July 2027 · Bol, Brač',
     h1a: 'At GNG, brands are part of the programme.',
     h1aBrand: '{brand} as part of the programme.',
     h1b: 'Not an ad next to it.',
@@ -42,7 +42,7 @@ export const en = {
   what: {
     kicker: 'What, how and when',
     h2: 'Walls, beats, battles and the sea.',
-    lead: 'The 16th edition, 21–25 July 2027, in Bol on the island of Brač. Five days that start on the beach in the morning and end at 585 Club the next morning.',
+    lead: 'The 15th edition, 21–25 July 2027, in Bol on the island of Brač. Five days that start on the beach in the morning and end at 585 Club the next morning.',
     pillars: [
       { title: 'Graffiti & murals', text: 'Large-scale murals by renowned international artists.', alt: 'Artist painting a large green mural' },
       { title: 'Concerts', text: 'Hip-hop concerts, plus daytime and evening DJ sets.', alt: 'Concert crowd under red stage lights' },

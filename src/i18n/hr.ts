@@ -22,7 +22,7 @@ export const hr: Dict = {
     sections: 'Sekcije',
   },
   hero: {
-    kicker: '16. izdanje · 21.–25. srpnja 2027. · Bol, Brač',
+    kicker: '15. izdanje · 21.–25. srpnja 2027. · Bol, Brač',
     h1a: 'Na GNG-u brendovi su dio programa.',
     h1aBrand: '{brand} kao dio programa.',
     h1b: 'Ne reklama pored njega.',
@@ -44,7 +44,7 @@ export const hr: Dict = {
   what: {
     kicker: 'Što, kako i kada',
     h2: 'Zidovi, beatovi, battleovi i more.',
-    lead: '16. izdanje, 21.–25. srpnja 2027. u Bolu na Braču. Pet dana koji počinju ujutro na plaži, a završavaju idućeg jutra u 585 Clubu.',
+    lead: '15. izdanje, 21.–25. srpnja 2027. u Bolu na Braču. Pet dana koji počinju ujutro na plaži, a završavaju idućeg jutra u 585 Clubu.',
     pillars: [
       { title: 'Grafiti i murali', text: 'Veliki murali poznatih međunarodnih umjetnika.', alt: 'Umjetnica slika veliki zeleni mural' },
       { title: 'Koncerti', text: 'Hip-hop koncerti te dnevni i večernji DJ setovi.', alt: 'Publika na koncertu pod crvenim svjetlima' },
