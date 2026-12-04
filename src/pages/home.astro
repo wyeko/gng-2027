@@ -1,0 +1,337 @@
+---
+/**
+ * Teaser homepage (candidate for gng.hr): big animated tag logo,
+ * "more info coming soon", and a small mural2go link that opens the
+ * mural service info (text from the current gng.hr).
+ */
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/global.css';
+import '../styles/motion.css';
+import logo from '../assets/brand/logo-teal.svg?url';
+import Bg from '../components/ui/Bg.astro';
+import Photo from '../components/ui/Photo.astro';
+import Sparkle from '../components/ui/Sparkle.astro';
+import { photo } from '../lib/assets';
+
+const email = 'graffitinagradele@gmail.com';
+const mail = `mailto:${email}?subject=${encodeURIComponent('Mural2go')}`;
+---
+
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Graffiti na Gradele · Bol, Brač · 21.–25.7.2027.</title>
+    <meta name="description" content="Graffiti na Gradele, festival grafita, murala i glazbe u Bolu na Braču. 21.–25. srpnja 2027. Više informacija uskoro." />
+    <meta name="theme-color" content="#FFF6D6" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href={logo} />
+  </head>
+  <body>
+    <main class="home">
+      <Bg name="mesh" eager />
+
+      <div class="home__center">
+        <h1 class="home__tag">
+          <img src={logo} width="332" height="256" alt="Graffiti na Gradele" />
+          <Sparkle class="home__spark home__spark--a" size={52} style="right:-2%;top:2%" />
+          <Sparkle class="home__spark home__spark--b" size={24} style="right:9%;top:16%" />
+          <Sparkle class="home__spark home__spark--c" size={20} style="left:4%;bottom:12%" />
+        </h1>
+
+        <p class="home__date">
+          <span class="d" aria-hidden="true">21.–25.7.<span>2027</span></span>
+          <span class="sr-only">21.–25. srpnja 2027.</span>
+        </p>
+
+        <p class="k c-magenta home__where">Bol, Brač · 16. izdanje</p>
+        <p class="d home__soon">Više informacija uskoro.</p>
+        <p class="home__soon-en" lang="en">More info coming soon.</p>
+      </div>
+
+      <footer class="home__foot">
+        <button type="button" class="home__m2g" data-open-m2g aria-haspopup="dialog">mural2go</button>
+        <a class="home__ig" href="https://www.instagram.com/graffitinagradele/" rel="noopener" target="_blank">Instagram</a>
+      </footer>
+    </main>
+
+    <dialog class="m2g" aria-labelledby="m2g-title" data-m2g>
+      <div class="m2g__inner">
+        <button type="button" class="m2g__close" data-close-m2g aria-label="Zatvori">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <p class="k c-magenta">mural2go</p>
+        <h2 id="m2g-title" class="d m2g__title">Mural za vašu tvrtku, brend ili kampanju.</h2>
+        <p class="m2g__text">
+          GNG kolektiv ima višegodišnje iskustvo pripreme i oslikavanja murala malih i velikih formata diljem
+          Hrvatske, za partnere iz različitih sektora (tvrtke, javna uprava, udruge, škole...).
+        </p>
+        <p class="m2g__text">
+          Ukoliko želite mural za svoju tvrtku, brand ili kampanju, obratite nam se za više informacija i idemo u
+          akciju!
+        </p>
+        <div class="m2g__photos">
+          <Photo src={photo('mural_boy')} alt="Mural dječaka na stambenoj zgradi" ratio="3 / 4" sizes="200px" />
+          <Photo src={photo('mural_blue')} alt="Plavi mural na stambenom bloku" ratio="3 / 4" sizes="200px" />
+          <Photo src={photo('mural_pink')} alt="Ružičasti apstraktni mural na zgradi" ratio="3 / 4" sizes="200px" />
+        </div>
+        <a class="btn btn--primary" href={mail}>Email kontakt</a>
+        <p class="m2g__mail">{email}</p>
+      </div>
+    </dialog>
+
+    <script>
+      const dialog = document.querySelector<HTMLDialogElement>('[data-m2g]')!;
+      const opener = document.querySelector<HTMLButtonElement>('[data-open-m2g]')!;
+      opener.addEventListener('click', () => dialog.showModal());
+      dialog.querySelector('[data-close-m2g]')!.addEventListener('click', () => dialog.close());
+      // click on the backdrop closes it
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', () => opener.focus());
+      if (location.hash === '#mural2go') dialog.showModal();
+    </script>
+  </body>
+</html>
+
+<style>
+  .home {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    overflow: clip;
+  }
+  .home__center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    padding: 48px var(--gutter) 24px;
+  }
+  .home__tag {
+    position: relative;
+    margin: 0;
+    width: min(78vw, 620px);
+  }
+  .home__tag img {
+    width: 100%;
+    height: auto;
+  }
+  .home__date {
+    position: relative;
+    margin-top: -64px;
+    margin-left: min(44vw, 330px);
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    transform: rotate(-10deg);
+    box-shadow: 0 10px 24px -12px rgb(14 47 79 / 0.45);
+    z-index: 2;
+  }
+  .home__date .d {
+    font-size: var(--fs-22);
+  }
+  .home__date .d span {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--fs-13);
+  }
+  .home__where {
+    margin-top: 8px;
+  }
+  .home__soon {
+    font-size: var(--fs-h2);
+    text-wrap: balance;
+  }
+  .home__soon-en {
+    font-size: var(--fs-18);
+    color: var(--teal-text);
+  }
+  .home__foot {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 24px;
+    padding: 0 var(--gutter) 28px;
+  }
+  .home__m2g,
+  .home__ig {
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--teal-text);
+    font-family: var(--font-wide);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: var(--fs-13);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+  }
+  .home__m2g {
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-size: var(--fs-16);
+    color: var(--magenta);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home__m2g:hover,
+    .home__ig:hover {
+      color: var(--ink);
+    }
+  }
+
+  /* ---------- mural2go dialog ---------- */
+  .m2g {
+    width: min(100% - 32px, 640px);
+    max-height: calc(100svh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-big);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 30px 80px -30px rgb(14 47 79 / 0.6);
+  }
+  .m2g::backdrop {
+    background: rgb(14 47 79 / 0.45);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .m2g__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 32px;
+  }
+  .m2g__title {
+    font-size: var(--fs-32);
+    max-width: 16em;
+    text-wrap: balance;
+  }
+  .m2g__text {
+    font-size: var(--fs-16);
+  }
+  .m2g__photos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin: 6px 0;
+  }
+  .m2g__photos :global(.media) {
+    border-radius: 14px;
+  }
+  .m2g__mail {
+    font-size: var(--fs-13);
+    color: var(--teal-text);
+  }
+  .m2g__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cream);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .m2g__close svg {
+    width: 20px;
+    height: 20px;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  @media (max-width: 479px) {
+    .m2g__inner {
+      padding: 26px 20px;
+    }
+    .m2g__title {
+      font-size: var(--fs-22);
+    }
+    .home__date {
+      width: 96px;
+      height: 96px;
+      margin-top: -40px;
+    }
+    .home__date .d {
+      font-size: var(--fs-16);
+    }
+  }
+
+  /* ---------- motion: the logo is sprayed on like a tag ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .home__tag img {
+      -webkit-mask-image: linear-gradient(100deg, #000 42%, transparent 58%);
+      mask-image: linear-gradient(100deg, #000 42%, transparent 58%);
+      -webkit-mask-size: 260% 100%;
+      mask-size: 260% 100%;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      animation:
+        tag-spray 1600ms var(--inout) 150ms both,
+        tag-settle 1800ms var(--out) both;
+    }
+    .home__date {
+      animation: slap 420ms var(--pop) 1500ms both;
+    }
+    :global(.home__spark--a) {
+      animation: sparkle-pop 500ms var(--pop) 1700ms both, twinkle 3.6s var(--inout) 2.4s infinite;
+    }
+    :global(.home__spark--b) {
+      animation: sparkle-pop 500ms var(--pop) 1850ms both;
+    }
+    :global(.home__spark--c) {
+      animation: sparkle-pop 500ms var(--pop) 1950ms both;
+    }
+    .home__where,
+    .home__soon,
+    .home__soon-en,
+    .home__foot {
+      animation: rise-12 500ms var(--out) both;
+    }
+    .home__where { animation-delay: 1750ms; }
+    .home__soon { animation-delay: 1850ms; }
+    .home__soon-en { animation-delay: 1950ms; }
+    .home__foot { animation-delay: 2100ms; }
+    .m2g[open] {
+      animation: m2g-in 220ms var(--out);
+    }
+    .m2g[open]::backdrop {
+      animation: m2g-fade 220ms var(--out);
+    }
+  }
+  @keyframes tag-spray {
+    from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+    to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  }
+  @keyframes tag-settle {
+    from { transform: scale(1.04) rotate(-2deg); filter: blur(2px); }
+    to { transform: none; filter: none; }
+  }
+  @keyframes m2g-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  }
+  @keyframes m2g-fade {
+    from { opacity: 0; }
+  }
+</style>
